@@ -13,7 +13,8 @@ import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
 import fi.dy.masa.malilib.gui.button.IButtonActionListener;
-import fi.dy.masa.malilib.util.Color4f;
+import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptions;
+import fi.dy.masa.malilib.util.data.Color4f;
 import io.github.darkkronicle.advancedchatcore.AdvancedChatCore;
 import net.minecraft.client.gui.screen.Screen;
 
@@ -68,11 +69,11 @@ public class GuiConfig extends GuiConfigsBase {
             y += (addAllChildrenButtons(this, TAB, x, y) * 22);
         }
         setListPosition(getListX(), y + 10);
-        if (this.getListWidget() != null) {
-            this.getListWidget().setSize(this.getBrowserWidth(), this.getBrowserHeight());
-            this.getListWidget().initGui();
+        WidgetListConfigOptions listWidgetOptions = this.getListWidget();
+        if (listWidgetOptions != null) {
+            listWidgetOptions.setSize(this.getBrowserWidth(), this.getBrowserHeight());
+            listWidgetOptions.initGui();
         }
-
     }
 
     @Override

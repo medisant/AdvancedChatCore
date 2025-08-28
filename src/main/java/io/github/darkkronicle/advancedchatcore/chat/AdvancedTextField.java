@@ -7,23 +7,17 @@
  */
 package io.github.darkkronicle.advancedchatcore.chat;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import fi.dy.masa.malilib.util.KeyCodes;
 import io.github.darkkronicle.advancedchatcore.config.ConfigStorage;
-import io.github.darkkronicle.advancedchatcore.util.StringMatch;
 import io.github.darkkronicle.advancedchatcore.util.StyleFormatter;
 import io.github.darkkronicle.advancedchatcore.util.TextBuilder;
 import io.github.darkkronicle.advancedchatcore.util.TextUtil;
 import lombok.Getter;
 import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.narration.NarrationMessageBuilder;
 import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.render.*;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Style;
 import net.minecraft.text.Text;
@@ -166,80 +160,92 @@ public class AdvancedTextField extends TextFieldWidget {
 
     @Override
     public void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
-        int color = 0xE0E0E0;
+        int color = 0xFFE0E0E0;
         int cursor = getCursor();
         int cursorRow = renderLines.size() - 1;
         boolean renderCursor = this.isFocused() && focusedTicks / 6 % 2 == 0;
         int renderY = getY() - (renderLines.size() - 1) * (textRenderer.fontHeight + 2);
         int endX = 0;
         int charCount = 0;
-        int cursorX = -1;
+        int cursorX = 0;
         boolean selection = selectionStart != selectionEnd;
         boolean started = false;
         boolean ended = false;
-        int selStart;
-        int selEnd;
-        if (this.selectionStart < this.selectionEnd) {
-            selStart = this.selectionStart;
-            selEnd = this.selectionEnd;
-        } else {
-            selStart = this.selectionEnd;
-            selEnd = this.selectionStart;
-        }
+
+        int selStart = Math.min(selectionStart, selectionEnd);
+        int selEnd = Math.max(selectionStart, selectionEnd);
+
         int x = getX();
-        int y = getY()    ;
-        context.fill(getX() - 2, renderY - 2, getX() + width + 4, getY() + height + 4, ConfigStorage.ChatScreen.COLOR.config.get().color());
+        int y = getY();
+
+        // Background
+        context.fill(x - 2, renderY - 2, x + width + 4, y + height + 4, ConfigStorage.ChatScreen.COLOR.config.get().color());
+
         for (int line = 0; line < renderLines.size(); line++) {
             Text text = renderLines.get(line);
-            if (cursor >= charCount && cursor < text.getString().length() + charCount) {
-                cursorX = textRenderer.getWidth(text.getString().substring(0, cursor - charCount));
+
+            // Strip leading spaces from wrapped lines
+            String raw = text.getString().stripLeading();
+            int lineLength = raw.length();
+
+            // Compute cursor position for this line
+            if (cursor >= charCount && cursor <= charCount + lineLength) {
+                cursorX = textRenderer.getWidth(raw.substring(0, cursor - charCount));
                 cursorRow = line;
             }
-            endX = context.drawTextWithShadow(textRenderer, text, x, renderY, color);
+
+            // Draw text
+            context.drawTextWithShadow(textRenderer, Text.literal(raw).setStyle(text.getStyle()), x, renderY, color);
+
+            // Selection highlight
             if (selection) {
-                if (!started && selStart >= charCount && selStart <= text.getString().length() + charCount) {
+                if (!started && selStart >= charCount && selStart <= charCount + lineLength) {
                     started = true;
-                    int startX = textRenderer.getWidth(TextUtil.truncate(text, new StringMatch("", 0, selStart - charCount)));
-                    if (selEnd > charCount && selEnd <= text.getString().length() + charCount) {
-                        ended = true;
-                        int sEndX = textRenderer.getWidth(TextUtil.truncate(text, new StringMatch("", 0, selEnd - charCount)));
-                        drawSelectionHighlight(x + startX, renderY - 1, x + sEndX, renderY + textRenderer.fontHeight);
-                    } else {
-                        int sEndX = textRenderer.getWidth(text);
-                        drawSelectionHighlight(x + startX, renderY - 1, x + sEndX, renderY + textRenderer.fontHeight);
-                    }
+
+                    int startX = textRenderer.getWidth(raw.substring(0, selStart - charCount));
+
+                    int sEndX =
+                        selEnd <= charCount + lineLength
+                        ? textRenderer.getWidth(raw.substring(0, selEnd - charCount))
+                        : textRenderer.getWidth(raw);
+
+                    drawSelectionHighlight(context, x + startX, renderY - 1, x + sEndX, renderY + textRenderer.fontHeight);
+
+                    if (selEnd <= charCount + lineLength) ended = true;
                 } else if (started && !ended) {
-                    if (selEnd >= charCount && selEnd <= text.getString().length() + charCount) {
-                        ended = true;
-                        int sEndX = textRenderer.getWidth(TextUtil.truncate(text, new StringMatch("", 0, selEnd - charCount)));
-                        drawSelectionHighlight(x, renderY - 1, x + sEndX, renderY + textRenderer.fontHeight);
-                    } else {
-                        int sEndX = textRenderer.getWidth(text);
-                        drawSelectionHighlight(x, renderY - 1, x + sEndX, renderY + textRenderer.fontHeight);
-                    }
+                    int sEndX =
+                        selEnd <= charCount + lineLength
+                        ? textRenderer.getWidth(raw.substring(0, selEnd - charCount))
+                        : textRenderer.getWidth(raw);
+
+                    drawSelectionHighlight(context, x, renderY - 1, x + sEndX, renderY + textRenderer.fontHeight);
+
+                    if (selEnd <= charCount + lineLength) ended = true;
                 }
             }
+
+            endX += textRenderer.getWidth(raw);
             renderY += textRenderer.fontHeight + 2;
-            charCount += text.getString().length();
+            charCount += lineLength;
         }
-        if (cursorX < 0) {
-            cursorX = endX;
-        }
-        boolean cursorAtEnd = getCursor() == getText().length();
+
+        boolean cursorAtEnd = cursor == getText().length();
+
+        // Suggestion
         if (!cursorAtEnd && this.suggestion != null) {
-            context.drawTextWithShadow(textRenderer, this.suggestion, endX - 1, y, -8355712);
+            context.drawTextWithShadow(textRenderer, this.suggestion, endX - 1, y, 0xFF7F7F7F);
         }
+
+        // Draw vertical caret
         if (renderCursor) {
             int cursorY = y - (renderLines.size() - 1 - cursorRow) * (textRenderer.fontHeight + 2);
-            if (cursorAtEnd) {
-                context.fill(cursorX, cursorY - 1, cursorX + 1, cursorY + 1 + this.textRenderer.fontHeight, -3092272);
-            } else {
-                context.drawTextWithShadow(textRenderer, "_", x + cursorX, cursorY, color);
-            }
+            int caretX = x + cursorX;
+
+            context.fill(caretX, cursorY - 1, caretX + 1, cursorY + textRenderer.fontHeight + 1, 0xFFE0E0E0);
         }
     }
 
-    private void drawSelectionHighlight(int x1, int y1, int x2, int y2) {
+    private void drawSelectionHighlight(DrawContext context, int x1, int y1, int x2, int y2) {
         int x = getX();
         int y = getY();
         int i;
@@ -259,14 +265,7 @@ public class AdvancedTextField extends TextFieldWidget {
         if (x1 > x + this.width) {
             x1 = x + this.width;
         }
-        Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder bufferBuilder = tessellator.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        bufferBuilder.vertex((float) x1, (float) y2, 0.0f).color(255, 85, 0, 150);
-        bufferBuilder.vertex((float) x2, (float) y2, 0.0f).color(255, 85, 0, 150);
-        bufferBuilder.vertex((float) x2, (float) y1, 0.0f).color(255, 85, 0, 150);
-        bufferBuilder.vertex((float) x1, (float) y1, 0.0f).color(255, 85, 0, 150);
-        BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+        context.fill(x1, y1, x2, y2, 0x96FF5500);
     }
 
     @Override
@@ -310,11 +309,23 @@ public class AdvancedTextField extends TextFieldWidget {
     private void updateRender() {
         OrderedText formatted = renderTextProvider.apply(getText(), 0);
 
-        renderLines = StyleFormatter.wrapText(
+        List<Text> wrappedLines = StyleFormatter.wrapText(
             textRenderer,
             getWidth(),
             new TextBuilder().append(formatted).build()
         );
+
+        // Remove leading spaces from each line to prevent indentation after wrapping
+        List<Text> lines = new ArrayList<>();
+        for (Text t : wrappedLines) {
+            String stripped = t.getString().stripLeading();
+
+            Text line = Text.literal(stripped).setStyle(t.getStyle());
+
+            lines.add(line);
+        }
+
+        renderLines = lines;
     }
 
     private void updateHistory() {

@@ -76,61 +76,69 @@ public class WidgetRegistryOptionEntry<T extends ConfigRegistryOption<?>>
     }
 
     @Override
-    public void render(int mouseX, int mouseY, boolean selected, DrawContext context) {
-        RenderUtils.color(1f, 1f, 1f, 1f);
+    public void render(DrawContext context, int mouseX, int mouseY, boolean selected) {
+        // RenderUtils.color(1f, 1f, 1f, 1f); // TODO: See if this is needed
 
         // Draw a lighter background for the hovered and the selected entry
         if (selected || this.isMouseOver(mouseX, mouseY)) {
             RenderUtils.drawRect(
-                    this.x,
-                    this.y,
-                    this.width,
-                    this.height,
-                    Colors.getInstance().getColorOrWhite("white").withAlpha(150).color());
+                context, // TODO: see if this is correct
+                this.x,
+                this.y,
+                this.width,
+                this.height,
+                Colors.getInstance().getColorOrWhite("white").withAlpha(150).color()
+            );
         } else if (this.isOdd) {
             RenderUtils.drawRect(
-                    this.x,
-                    this.y,
-                    this.width,
-                    this.height,
-                    Colors.getInstance().getColorOrWhite("white").withAlpha(70).color());
+                context, // TODO: see if this is correct
+                this.x,
+                this.y,
+                this.width,
+                this.height,
+                Colors.getInstance().getColorOrWhite("white").withAlpha(70).color()
+            );
         } else {
             RenderUtils.drawRect(
-                    this.x,
-                    this.y,
-                    this.width,
-                    this.height,
-                    Colors.getInstance().getColorOrWhite("white").withAlpha(50).color());
+                context, // TODO: see if this is correct
+                this.x,
+                this.y,
+                this.width,
+                this.height,
+                Colors.getInstance().getColorOrWhite("white").withAlpha(50).color()
+            );
         }
         String name = this.option.getDisplayName();
         this.drawString(
-                this.x + 4,
-                this.y + 7,
-                Colors.getInstance().getColorOrWhite("white").color(),
-                name,
-                context);
+            context,
+            this.x + 4,
+            this.y + 7,
+            Colors.getInstance().getColorOrWhite("white").color(),
+            name
+        );
 
-        RenderUtils.color(1f, 1f, 1f, 1f);
-        RenderSystem.disableBlend();
+        // RenderUtils.color(1f, 1f, 1f, 1f); // TODO: See if this is needed
+        // RenderSystem.disableBlend(); // TODO: See if this is needed
 
-        super.render(mouseX, mouseY, selected, context);
+        super.render(context, mouseX, mouseY, selected);
 
-        RenderUtils.disableDiffuseLighting();
+        // RenderUtils.disableDiffuseLighting(); // TODO: See if this is needed
     }
 
     @Override
-    public void postRenderHovered(
-            int mouseX, int mouseY, boolean selected, DrawContext context) {
-        super.postRenderHovered(mouseX, mouseY, selected, context);
+    public void postRenderHovered(DrawContext context, int mouseX, int mouseY, boolean selected) {
+        super.postRenderHovered(context, mouseX, mouseY, selected);
 
         if (hoverLines == null) {
             return;
         }
-        if (mouseX >= this.x
-                && mouseX < this.buttonStartX
-                && mouseY >= this.y
-                && mouseY <= this.y + this.height) {
-            RenderUtils.drawHoverText(mouseX, mouseY, this.hoverLines, context);
+        if (
+            mouseX >= this.x &&
+            mouseX < this.buttonStartX &&
+            mouseY >= this.y &&
+            mouseY <= this.y + this.height
+        ) {
+            RenderUtils.drawHoverText(context, mouseX, mouseY, this.hoverLines);
         }
     }
 

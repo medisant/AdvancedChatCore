@@ -126,10 +126,10 @@ public class AdvancedChatScreen extends GuiBase {
 
         this.chatField =
             new AdvancedTextField(
-                this.textRenderer,
+                super.textRenderer,
                 4,
-                this.height - 12,
-                this.width - 10,
+                super.height - 12,
+                super.width - 10,
                 12,
                 Text.translatable("chat.editBox")
             ) {
@@ -441,10 +441,11 @@ public class AdvancedChatScreen extends GuiBase {
         }
     }
 
-    @Override
-    protected void drawScreenBackground(int mouseX, int mouseY) {
+    // TODO: See if this is needed
+    // @Override
+    // protected void drawScreenBackground(int mouseX, int mouseY) {
 
-    }
+    // }
 
     @Override
     protected void drawScreenBackground(DrawContext drawContext, int mouseX, int mouseY) {
